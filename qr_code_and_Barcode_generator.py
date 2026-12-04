@@ -1,9 +1,6 @@
 from tkinter import *  
 from tkinter import messagebox, filedialog  
-import os  
-import qrcode  
-from barcode import Code128 
-from barcode.writer import ImageWriter 
+import generator
  
 win = Tk()
 win.title('QR Code and Barcode Generator')
@@ -28,18 +25,14 @@ def generateCode():
         file_name = name.get().strip()
         if not folder_path or not file_name: 
             raise ValueError("Both the location and filename are required.")
-        fileDir = os.path.join(folder_path, file_name + ".png")
+        
         if code_type.get() == "QR Code":
-            qr = qrcode.QRCode(version=1, box_size=int(size.get()) if size.get().isdigit() else 10, border=5 )
-            qr.add_data(text.get())
-            qr.make(fit=True) 
-            img = qr.make_image(fill_color="black", back_color="white")
-            img.save(fileDir)
-            messagebox.showinfo("QR Code Generator", f"QR Code saved successfully at {fileDir}!") 
+            box_size = int(size.get()) if size.get().isdigit() else 10
+            saved_path = generator.make_qr(text.get(), folder_path, file_name, box_size)
+            messagebox.showinfo("QR Code Generator", f"QR Code saved successfully at {saved_path}!")
         elif code_type.get() == "Barcode": 
-            code = Code128(text.get(), writer=ImageWriter()) 
-            code.save(fileDir)
-            messagebox.showinfo("Barcode Generator", f"Barcode saved successfully at {fileDir}!") 
+            saved_path = generator.make_barcode(text.get(), folder_path, file_name)
+            messagebox.showinfo("Barcode Generator", f"Barcode saved successfully at {saved_path}!") 
     except Exception as e:
         messagebox.showerror("Error", str(e))
         
