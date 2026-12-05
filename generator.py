@@ -8,6 +8,7 @@ from barcode.writer import ImageWriter
 
 DEFAULT_BOX_SIZE = 10
 MAX_BOX_SIZE = 40
+MAX_BATCH = 100
 
 #Turn the size filed's text into a valid box size (1 to 40).
 def parse_box_size(value):
@@ -59,5 +60,40 @@ def make_barcode(text, folder, filename, overwrite=False):
         raise ValueError(f"This text can't be made into a Code 128 barcode: {e}")
     
     return code.save(os.path.join(folder, filename))
+
+#Read a text file and return its non-blank lines.
+def read_entries(list_path):
+    with open(list_path, encoding="utf-8") as f:
+        return [line.strip() for line in f if line.strip()]
+
+#Make one code per entry, named code_001.png, code_002.png,...
+#Returns (created, skipped). Existing files are skipped, never overwritten.
+def make_batch(entries, kind, folder, box_size=DEFAULT_BOX_SIZE):
+    if kind not in ("QR Code", "Barcode"):
+        raise ValueError("Please choose a code type: QR Code or Barcode.")
+    if not entries:
+        raise ValueError("The file has no entries.")
+    if len(entries) > MAX_BATCH:
+        raise ValueError(f"Batch is limited to {MAX_BATCH} entries.")
+    if not os.path.isdir(folder):
+        raise ValueError(f"Folder does not exist: {folder}")
+    box_size = parse_box_size(box_size)
+
+    created = []
+    skipped = []
+
+    for number, entry in enumerate(entries, start=1):
+        filename = f"code_{number:03d}"
+        try:
+            if kind == "QR Code":
+                created.append(make_qr(entry, folder, filename, box_size))
+            else:
+                created.append(make_barcode(entry, folder, filename))
+        except FileExistsError:
+            skipped.append((number, entry, "file already exists"))
+        except ValueError as e:
+            skipped.append((number, entry, str(e)))
+
+    return created, skipped
 
 
