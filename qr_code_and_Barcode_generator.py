@@ -13,21 +13,31 @@ def clear_fields():
     loc.delete(0, END)
     name.delete(0, END)
     size.delete(0, END)
-    
+    code_type.set("")
+
+
+def create_code(kind, overwrite):
+    folder = loc.get().strip()
+    file_name = name.get().strip()
+    if kind == "QR Code":
+        return generator.make_qr(text.get(), folder, file_name, size.get(), overwrite)
+    return generator.make_barcode(text.get(), folder, file_name, overwrite)
+
+
 def generateCode():
+    kind = code_type.get()
+    if kind not in ("QR Code", "Barcode"):
+        messagebox.showerror("Error", "Please choose a code type: QR Code or Barcode.")
+        return
+
     try:
-        folder_path = loc.get().strip()
-        file_name = name.get().strip()
-        if not folder_path or not file_name: 
-            raise ValueError("Both the location and filename are required.")
-        
-        if code_type.get() == "QR Code":
-            box_size = int(size.get()) if size.get().isdigit() else 10
-            saved_path = generator.make_qr(text.get(), folder_path, file_name, box_size)
-            messagebox.showinfo("QR Code Generator", f"QR Code saved successfully at {saved_path}!")
-        elif code_type.get() == "Barcode": 
-            saved_path = generator.make_barcode(text.get(), folder_path, file_name)
-            messagebox.showinfo("Barcode Generator", f"Barcode saved successfully at {saved_path}!") 
+        try:
+            saved_path = create_code(kind, overwrite=False)
+        except FileExistsError as e:
+            if not messagebox.askyesno("File exists", f"{e} already exists. Overwrite it?"):
+                return
+            saved_path = create_code(kind, overwrite=True)
+        messagebox.showinfo("Success", f"{kind} saved successfully at {saved_path}!")
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
@@ -79,7 +89,7 @@ if __name__ == "__main__":
 
     Frame5 = Frame(win, bg="DarkTurquoise")
     Frame5.place(relx=0.1, rely=0.75, relwidth=0.8, relheight=0.12)
-    label5 = Label(Frame5, text="Enter the size (1 to 40):", bg="DarkTurquoise", fg='azure', font=('FiraMono', 14, 'bold'))
+    label5 = Label(Frame5, text="QR square size (1 to 40, blank = 10):", bg="DarkTurquoise", fg='azure', font=('FiraMono', 14, 'bold'))
     label5.place(relx=0.05, rely=0.2, relheight=0.3)
     size = Entry(Frame5, font=('FiraMono', 14))
     size.place(relx=0.05, rely=0.6, relwidth=0.9, relheight=0.4)
