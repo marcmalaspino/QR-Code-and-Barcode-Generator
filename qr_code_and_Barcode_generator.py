@@ -41,6 +41,33 @@ def generateCode():
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
+def batch_generate():
+    kind = code_type.get()
+    if kind not in ("QR Code", "Barcode"):
+        messagebox.showerror("Error", "Please choose a code type: QR Code or Barcode.")
+        return
+    list_file = filedialog.askopenfilename(
+        title="Choose a text file (one entry per line)",
+        filetypes=[("Text files", "*.txt")]
+    )
+
+    if not list_file:
+        return
+    try:
+        entries = generator.read_entries(list_file)
+        created, skipped = generator.make_batch(entries, kind, loc.get().strip(), size.get())
+    except Exception as e:
+        messagebox.showerror("Error", str(e))
+        return
+
+    summary = f"{len(created)} created, {len(skipped)} skipped."
+    for number, entry, reason in skipped[:5]:
+        summary += f"\n Entry {number}: {reason}"
+    if len(skipped) > 5:
+        summary += f"\n ...and {len(skipped) - 5} more"
+
+    messagebox.showinfo("Batch finished", summary)
+
 if __name__ == "__main__":
 
     win = Tk()
@@ -95,9 +122,12 @@ if __name__ == "__main__":
     size.place(relx=0.05, rely=0.6, relwidth=0.9, relheight=0.4)
 
     buttonGenerate = Button(win, text="Generate", font=('FiraMono', 15), command=generateCode)
-    buttonGenerate.place(relx=0.2, rely=0.9, relwidth=0.25, relheight=0.05)
+    buttonGenerate.place(relx=0.1, rely=0.9, relwidth=0.25, relheight=0.05)
+
+    buttonBatch = Button(win, text="Batch", font=('FiraMono', 15), command=batch_generate)
+    buttonBatch.place(relx=0.375, rely=0.9, relwidth=0.25, relheight=0.05)
 
     buttonClear = Button(win, text="Clear All", font=('FiraMono', 15), command=clear_fields)
-    buttonClear.place(relx=0.55, rely=0.9, relwidth=0.25, relheight=0.05)
+    buttonClear.place(relx=0.65, rely=0.9, relwidth=0.25, relheight=0.05)
 
     win.mainloop() 

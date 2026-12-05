@@ -57,3 +57,55 @@ def test_filename_with_slash_rejected(tmp_path):
 def test_barcode_rejects_empty_text(tmp_path):
     with pytest.raises(ValueError):
         generator.make_barcode("", str(tmp_path), "x")
+
+def test_read_entries_skips_blank_lines(tmp_path):
+    list_file = tmp_path / "list.txt"
+    list_file.write_text("one\n\n  two  \n")
+    assert generator.read_entries(str(list_file)) == ["one", "two"]
+
+
+def test_batch_creates_numbered_qr_files(tmp_path):
+    created, skipped = generator.make_batch(["a", "b", "c"], "QR Code", str(tmp_path))
+    assert len(created) == 3
+    assert skipped == []
+    assert all(os.path.exists(p) for p in created)
+    assert os.path.basename(created[0]) == "code_001.png"
+
+
+def test_batch_creates_barcodes(tmp_path):
+    created, skipped = generator.make_batch(["a", "b"], "Barcode", str(tmp_path))
+    assert len(created) == 2
+    assert all(os.path.exists(p) for p in created)
+
+
+def test_batch_skips_existing_files(tmp_path):
+    generator.make_qr("x", str(tmp_path), "code_002")
+    created, skipped = generator.make_batch(["a", "b", "c"], "QR Code", str(tmp_path))
+    assert len(created) == 2
+    assert len(skipped) == 1
+    assert skipped[0][0] == 2
+
+
+def test_batch_rejects_empty_list(tmp_path):
+    with pytest.raises(ValueError):
+        generator.make_batch([], "QR Code", str(tmp_path))
+
+
+def test_batch_rejects_too_many_entries(tmp_path):
+    with pytest.raises(ValueError):
+        generator.make_batch(["x"] * (generator.MAX_BATCH + 1), "QR Code", str(tmp_path))
+
+
+def test_batch_rejects_missing_folder(tmp_path):
+    with pytest.raises(ValueError):
+        generator.make_batch(["a"], "QR Code", str(tmp_path / "nope"))
+
+
+def test_batch_rejects_bad_size(tmp_path):
+    with pytest.raises(ValueError):
+        generator.make_batch(["a"], "QR Code", str(tmp_path), box_size="5000")
+
+
+def test_batch_rejects_unknown_type(tmp_path):
+    with pytest.raises(ValueError):
+        generator.make_batch(["a"], "", str(tmp_path))
